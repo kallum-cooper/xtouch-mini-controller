@@ -7,7 +7,7 @@ import tkinter as tk
 # === CONFIGURATION ===
 knob_apps = {
     1: "Chrome",
-    2: "Google Chrome",
+    2: "Vivaldi",
     3: "Chrome",
     4: "VLC",
     5: "Spotify",
