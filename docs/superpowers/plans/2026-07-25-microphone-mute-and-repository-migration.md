@@ -14,8 +14,8 @@
 - Preserve the standalone repository's `.git` history and `git@github.com:kallum-cooper/x-touch-midi.git` origin.
 - Preserve knob 2's local Vivaldi mapping and the untracked `midi_debug.py`.
 - Toggle only `@DEFAULT_SOURCE@`, not every input device.
-- Top-row button 1 is Note 0 in X-Touch MINI Standard Mode.
-- A nonzero Note 0 velocity toggles once; its zero-velocity release does nothing.
+- This controller's top-row button 1 is configured as Note 8 on MIDI channel 11.
+- The captured Note 8 press toggles once; its Note Off release does nothing.
 - Keep all existing knob behaviour unchanged.
 - Do not add MIDI button-light control.
 - Do not remove `/home/kallum/Midi-controller` until copy comparison, automated tests, process-path verification, knob verification, and microphone verification all pass.
@@ -163,7 +163,7 @@ Expected: only `x-touch.py` and `midi_debug.py` are in the commit; the diff reta
   - `VolumeOSD.show_status(label: str, status: str) -> None`
   - `toggle_default_microphone(osd, runner=subprocess.run) -> bool`
   - `handle_midi_message(message: list[int], osd) -> None`
-  - Constants `CONTROL_CHANGE = 0xB0`, `NOTE_ON = 0x90`, and `MIC_MUTE_NOTE = 0`
+  - Constants `CONTROL_CHANGE = 0xB0`, `NOTE_ON = 0x90`, and `MIC_MUTE_NOTE = 8`
 
 - [ ] **Step 1: Create the test module loader and microphone-helper tests**
 
@@ -324,14 +324,14 @@ class HandleMidiMessageTests(unittest.TestCase):
     def setUp(self):
         self.osd = Mock()
 
-    def test_note_zero_press_toggles_microphone_once(self):
+    def test_configured_top_left_button_press_toggles_microphone_once(self):
         with patch.object(x_touch, "toggle_default_microphone") as toggle:
-            x_touch.handle_midi_message([0x90, 0, 127], self.osd)
+            x_touch.handle_midi_message([0x9A, 8, 127], self.osd)
         toggle.assert_called_once_with(self.osd)
 
-    def test_note_zero_release_does_not_toggle(self):
+    def test_configured_top_left_button_release_does_not_toggle(self):
         with patch.object(x_touch, "toggle_default_microphone") as toggle:
-            x_touch.handle_midi_message([0x90, 0, 0], self.osd)
+            x_touch.handle_midi_message([0x8A, 8, 0], self.osd)
         toggle.assert_not_called()
 
     def test_other_button_does_not_toggle(self):
@@ -374,7 +374,7 @@ Add near the configuration constants in `x-touch.py`:
 ```python
 CONTROL_CHANGE = 0xB0
 NOTE_ON = 0x90
-MIC_MUTE_NOTE = 0
+MIC_MUTE_NOTE = 8
 ```
 
 Add above `main()`:

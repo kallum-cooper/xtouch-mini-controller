@@ -50,16 +50,17 @@ any check fails, retain the original directory and restore its autostart path.
 Extend the MIDI polling loop to process Note On messages as well as the
 existing Control Change messages.
 
-In X-Touch MINI Standard Mode, the top-row buttons use Notes 0 through 7.
-Therefore, a Note 0 message with nonzero velocity represents a press of the
-top-row button in column 1. On that event, run:
+The live MIDI diagnostic showed that this controller's top-row button in
+column 1 is configured as Note 8 on MIDI channel 11. A Note 8 message with
+nonzero velocity therefore represents a press of that button. On that event,
+run:
 
 ```text
 pactl set-source-mute @DEFAULT_SOURCE@ toggle
 ```
 
-Ignore Note 0 messages with zero velocity so releasing the button does not
-toggle the microphone a second time. Ignore other button notes.
+Ignore the matching Note Off release so releasing the button does not toggle
+the microphone a second time. Ignore other button notes.
 
 After toggling, query the default source's mute state and display either
 `Microphone: Muted` or `Microphone: Unmuted` through the existing on-screen
@@ -101,8 +102,8 @@ migration before deletion of the original checkout.
 Add automated tests with mocked MIDI events, subprocess results, and OSD
 calls. Verify that:
 
-- Note 0 with nonzero velocity toggles the microphone exactly once;
-- Note 0 with zero velocity does nothing;
+- the captured channel-11 Note 8 press toggles the microphone exactly once;
+- the captured channel-11 Note 8 release does nothing;
 - other button notes do nothing;
 - muted, unmuted, and error results produce the correct OSD status;
 - existing knob dispatch remains unchanged.

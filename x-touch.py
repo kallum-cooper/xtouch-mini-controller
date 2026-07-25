@@ -19,7 +19,7 @@ MIDI_DEVICE_NAME = "X-TOUCH MINI MIDI 1"  # exact name from `aconnect -l`
 OSD_HIDE_MS = 700                         # how long to show after last update
 CONTROL_CHANGE = 0xB0
 NOTE_ON = 0x90
-MIC_MUTE_NOTE = 0
+MIC_MUTE_NOTE = 8
 
 
 # === OSD (lightweight floating HUD) ===

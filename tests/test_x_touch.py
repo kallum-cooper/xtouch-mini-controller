@@ -98,19 +98,19 @@ class HandleMidiMessageTests(unittest.TestCase):
             ),
         )
 
-    def test_note_zero_press_toggles_microphone_once(self):
+    def test_configured_top_left_button_press_toggles_microphone_once(self):
         with patch.object(x_touch, "toggle_default_microphone") as toggle:
-            self.handle([0x90, 0, 127], self.osd)
+            self.handle([0x9A, 8, 127], self.osd)
         toggle.assert_called_once_with(self.osd)
 
-    def test_note_zero_release_does_not_toggle(self):
+    def test_configured_top_left_button_release_does_not_toggle(self):
         with patch.object(x_touch, "toggle_default_microphone") as toggle:
-            self.handle([0x90, 0, 0], self.osd)
+            self.handle([0x8A, 8, 0], self.osd)
         toggle.assert_not_called()
 
     def test_other_button_does_not_toggle(self):
         with patch.object(x_touch, "toggle_default_microphone") as toggle:
-            self.handle([0x90, 1, 127], self.osd)
+            self.handle([0x9A, 9, 127], self.osd)
         toggle.assert_not_called()
 
     def test_existing_mapped_knob_dispatch_is_unchanged(self):
