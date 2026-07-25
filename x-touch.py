@@ -17,6 +17,9 @@ knob_apps = {
 }
 MIDI_DEVICE_NAME = "X-TOUCH MINI MIDI 1"  # exact name from `aconnect -l`
 OSD_HIDE_MS = 700                         # how long to show after last update
+CONTROL_CHANGE = 0xB0
+NOTE_ON = 0x90
+MIC_MUTE_NOTE = 0
 
 
 # === OSD (lightweight floating HUD) ===
@@ -73,6 +76,46 @@ class VolumeOSD:
         if self._hide_after:
             self.root.after_cancel(self._hide_after)
         self._hide_after = self.root.after(OSD_HIDE_MS, self.root.withdraw)
+
+    def show_status(self, label, status):
+        self.label_var.set(f"{label}: {status}")
+        self.canvas.delete("all")
+        color = "#e74c3c" if status in {"Muted", "Error"} else "#48c774"
+        self.canvas.create_rectangle(0, 0, 260, 12, outline="", fill=color)
+        self._position()
+        self.root.deiconify()
+        if self._hide_after:
+            self.root.after_cancel(self._hide_after)
+        self._hide_after = self.root.after(OSD_HIDE_MS, self.root.withdraw)
+
+
+def toggle_default_microphone(osd, runner=subprocess.run):
+    try:
+        runner(
+            ["pactl", "set-source-mute", "@DEFAULT_SOURCE@", "toggle"],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        result = runner(
+            ["pactl", "get-source-mute", "@DEFAULT_SOURCE@"],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        mute_output = result.stdout.strip().casefold()
+        if mute_output == "mute: yes":
+            status = "Muted"
+        elif mute_output == "mute: no":
+            status = "Unmuted"
+        else:
+            raise ValueError(f"Unexpected pactl output: {result.stdout!r}")
+    except (OSError, subprocess.CalledProcessError, ValueError):
+        osd.show_status("Microphone", "Error")
+        return False
+
+    osd.show_status("Microphone", status)
+    return True
 
 
 # === AUDIO HELPERS ===
@@ -145,6 +188,24 @@ def set_focused_window_volume(value, osd):
         osd.show(f"{proc_name} (no sink)", volume_percent)
 
 
+def handle_midi_message(message, osd):
+    message_type = message[0] & 0xF0
+
+    if message_type == CONTROL_CHANGE:
+        control = message[1] + 1
+        value = message[2]
+        if control in knob_apps:
+            set_app_volume(knob_apps[control], value, osd)
+        elif control == 8:
+            set_focused_window_volume(value, osd)
+    elif (
+        message_type == NOTE_ON
+        and message[1] == MIC_MUTE_NOTE
+        and message[2] > 0
+    ):
+        toggle_default_microphone(osd)
+
+
 # === MIDI + MAIN LOOP (poll via Tk .after) ===
 def main():
     osd = VolumeOSD()
@@ -172,13 +233,7 @@ def main():
             if not msg:
                 break
             message, _delta = msg
-            if message[0] & 0xF0 == 0xB0:  # Control Change
-                control = message[1] + 1    # CC numbers start at 0
-                value = message[2]
-                if control in knob_apps:
-                    set_app_volume(knob_apps[control], value, osd)
-                elif control == 8:
-                    set_focused_window_volume(value, osd)
+            handle_midi_message(message, osd)
         osd.root.after(5, poll_midi)  # ~200Hz polling; adjust if needed
 
     osd.root.after(5, poll_midi)
