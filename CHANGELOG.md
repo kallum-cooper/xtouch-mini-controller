@@ -2,6 +2,7 @@
 All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
+- Added default microphone mute toggle to the top-row button in column 1.
 - TODO: Add feature for knob 8 to control system volume when no app is focused.
 - TODO: Map buttons for muting applciations under each knob.
 
